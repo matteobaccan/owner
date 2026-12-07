@@ -1,0 +1,10 @@
+project_id = "swift-delivery"
+
+[functions.initialize-payment]
+verify_jwt = true
+
+[functions.verify-payment]
+verify_jwt = true
+
+[functions.paystack-webhook]
+verify_jwt = false
