@@ -1199,6 +1199,90 @@ function installEventHandlers(): void {
     }
   });
 
+  function validateProductForm(name: string, price: number, stock: number, image: FormDataEntryValue | null): string | null {
+    if (!name || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
+      return 'Add a name, a price above zero and a whole-number stock count.';
+    }
+    if (image instanceof File && image.size > 5 * 1024 * 1024) {
+      return 'Product photos must be 5 MB or smaller.';
+    }
+    return null;
+  }
+
+  async function getApprovedShop(): Promise<Shop> {
+    const shops = await restRequest<Shop[]>(
+      `shops?owner_id=eq.${encodeURIComponent(session!.user.id)}&select=id,name,slug,category,status&limit=1`,
+    );
+    const shop = shops[0];
+    if (!shop || shop.status !== 'approved') throw new Error('Your shop must be approved before adding products.');
+    return shop;
+  }
+
+  async function removeUploadedProductImage(path: string): Promise<void> {
+    if (!path || !supabaseUrl || !session || !anonKey) return;
+    try {
+      await apiRequest(
+        `storage/v1/object/swift-products/${path.split('/').map(encodeURIComponent).join('/')}`,
+        { method: 'DELETE' },
+      );
+    } catch (cleanupError) {
+      console.error('Unable to remove unused product photo', cleanupError);
+    }
+  }
+
+  async function uploadProductImage(image: FormDataEntryValue | null): Promise<{ path: string; url: string }> {
+    if (!(image instanceof File) || image.size === 0) return { path: '', url: fallbackImage };
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type)) {
+      throw new Error('Choose a JPEG, PNG or WebP product photo.');
+    }
+    const extension = image.type === 'image/jpeg' ? 'jpg' : image.type.split('/')[1];
+    const path = `${session!.user.id}/${crypto.randomUUID()}.${extension}`;
+    try {
+      await apiRequest(
+        `storage/v1/object/swift-products/${path.split('/').map(encodeURIComponent).join('/')}`,
+        { method: 'POST', body: image, fileType: image.type },
+      );
+    } catch (error) {
+      await removeUploadedProductImage(path);
+      throw error;
+    }
+    return {
+      path,
+      url: `${supabaseUrl}/storage/v1/object/public/swift-products/${path.split('/').map(encodeURIComponent).join('/')}`,
+    };
+  }
+
+  async function saveProduct(
+    form: HTMLFormElement,
+    data: FormData,
+    shop: Shop,
+    name: string,
+    price: number,
+    stock: number,
+    imageUrl: string,
+    shopName: string | null,
+    message: HTMLElement,
+  ): Promise<void> {
+    await restRequest('products', {
+      method: 'POST',
+      prefer: 'return=minimal',
+      body: {
+        shop_id: shop.id,
+        name,
+        description: String(data.get('description') ?? '').trim(),
+        category: String(data.get('category') ?? ''),
+        price_pesewas: Math.round(price * 100),
+        image_url: imageUrl,
+        stock,
+        is_available: stock > 0,
+      },
+    });
+    form.reset();
+    setMessage(message, `${name} is listed in ${shopName}.`);
+    await renderDashboard();
+    await loadCatalog();
+  }
+
   element<HTMLFormElement>('.product-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = element<HTMLFormElement>('.product-form');
@@ -1210,67 +1294,21 @@ function installEventHandlers(): void {
     const stock = Number(data.get('stock'));
     const image = data.get('image');
     const shopName = element<HTMLElement>('.vendor-shop-name').textContent;
-    if (!name || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
-      setMessage(message, 'Add a name, a price above zero and a whole-number stock count.', true);
-      return;
-    }
-    if (image instanceof File && image.size > 5 * 1024 * 1024) {
-      setMessage(message, 'Product photos must be 5 MB or smaller.', true);
+    const validationError = validateProductForm(name, price, stock, image);
+    if (validationError) {
+      setMessage(message, validationError, true);
       return;
     }
     submit.disabled = true;
     setMessage(message, 'Adding your product…');
     let uploadedPath = '';
     try {
-      const shops = await restRequest<Shop[]>(
-        `shops?owner_id=eq.${encodeURIComponent(session!.user.id)}&select=id,name,slug,category,status&limit=1`,
-      );
-      const shop = shops[0];
-      if (!shop || shop.status !== 'approved') throw new Error('Your shop must be approved before adding products.');
-
-      let imageUrl = fallbackImage;
-      if (image instanceof File && image.size > 0) {
-        if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type)) {
-          throw new Error('Choose a JPEG, PNG or WebP product photo.');
-        }
-        const extension = image.type === 'image/jpeg' ? 'jpg' : image.type.split('/')[1];
-        uploadedPath = `${session!.user.id}/${crypto.randomUUID()}.${extension}`;
-        await apiRequest(
-          `storage/v1/object/swift-products/${uploadedPath.split('/').map(encodeURIComponent).join('/')}`,
-          { method: 'POST', body: image, fileType: image.type },
-        );
-        imageUrl = `${supabaseUrl}/storage/v1/object/public/swift-products/${uploadedPath.split('/').map(encodeURIComponent).join('/')}`;
-      }
-
-      await restRequest('products', {
-        method: 'POST',
-        prefer: 'return=minimal',
-        body: {
-          shop_id: shop.id,
-          name,
-          description: String(data.get('description') ?? '').trim(),
-          category: String(data.get('category') ?? ''),
-          price_pesewas: Math.round(price * 100),
-          image_url: imageUrl,
-          stock,
-          is_available: stock > 0,
-        },
-      });
-      form.reset();
-      setMessage(message, `${name} is listed in ${shopName}.`);
-      await renderDashboard();
-      await loadCatalog();
+      const shop = await getApprovedShop();
+      const uploadedImage = await uploadProductImage(image);
+      uploadedPath = uploadedImage.path;
+      await saveProduct(form, data, shop, name, price, stock, uploadedImage.url, shopName, message);
     } catch (error) {
-      if (uploadedPath && supabaseUrl && session && anonKey) {
-        try {
-          await apiRequest(
-            `storage/v1/object/swift-products/${uploadedPath.split('/').map(encodeURIComponent).join('/')}`,
-            { method: 'DELETE' },
-          );
-        } catch (cleanupError) {
-          console.error('Unable to remove unused product photo', cleanupError);
-        }
-      }
+      await removeUploadedProductImage(uploadedPath);
       setMessage(message, error instanceof Error ? error.message : 'Product could not be added.', true);
     } finally {
       submit.disabled = false;
