@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 700" fill="none">
+  <defs><linearGradient id="bg" x1="38" y1="42" x2="570" y2="675" gradientUnits="userSpaceOnUse"><stop stop-color="#F2D98D"/><stop offset="1" stop-color="#E9AA5E"/></linearGradient><linearGradient id="fruit" x1="188" y1="265" x2="421" y2="516" gradientUnits="userSpaceOnUse"><stop stop-color="#FFC864"/><stop offset="1" stop-color="#E77843"/></linearGradient></defs>
+  <path fill="url(#bg)" d="M0 0h600v700H0z"/>
+  <path fill="#607C55" d="M301 261c-7-98-82-142-154-135 35 69 84 120 154 157-37-77-27-145 24-202 40 77 48 146 23 211l-47-31Z"/>
+  <circle cx="282" cy="420" r="142" fill="url(#fruit)"/>
+  <circle cx="282" cy="420" r="118" stroke="#F9DC8B" stroke-width="4" stroke-dasharray="2 12"/>
+  <circle cx="282" cy="420" r="9" fill="#F7DE95"/>
+  <path stroke="#F7DE95" stroke-width="5" d="M282 304v232m-116-116h232m-198-82 164 164m0-164L200 502"/>
+  <circle cx="433" cy="508" r="83" fill="#F5C45E"/>
+  <circle cx="433" cy="508" r="65" stroke="#F8E2A3" stroke-width="4" stroke-dasharray="2 9"/>
+  <circle cx="433" cy="508" r="6" fill="#F8E2A3"/>
+  <path stroke="#F8E2A3" stroke-width="4" d="M433 444v128m-64-64h128m-109-45 90 90m0-90-90 90"/>
+  <path fill="#718B5E" d="M372 266c14-44 66-65 105-45-19 39-59 57-105 45Z"/>
+  <path stroke="#576F4F" stroke-width="5" d="M372 266c28-22 58-36 91-42"/>
+  <path fill="#F7F0D9" d="M0 588c113-43 209-23 306 11s195 48 294 0v101H0V588Z" fill-opacity=".42"/>
+</svg>

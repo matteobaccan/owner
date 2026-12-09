@@ -97,6 +97,9 @@ jobs:
 
     - name: Build the site
       working-directory: owner-site/web
+      env:
+        PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+        PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
       run: npm run build
 
     - name: Check that nothing is loaded from an external host
