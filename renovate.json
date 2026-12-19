@@ -20,6 +20,11 @@
        "description": "bval-jsr 2.x is the javax.validation provider and 3.x is the jakarta one. owner-extras tests both namespaces and needs one provider for each, so raising this turns the javax half into a second jakarta provider and stops testing it. Hibernate Validator covers jakarta; this covers javax; they must not become the same thing.",
        "matchPackageNames": ["org.apache.bval:bval-jsr"],
        "allowedVersions": "<3.0.0"
+  },
+     {
+       "description": "ZooKeeper 3.10 is compiled for Java 17 (class file version 61) and owner-extras is tested on every LTS from 11, where ZooKeeperLoaderTest and ZooKeeperReaderTest die with UnsupportedClassVersionError on QuorumPeerConfig. The version is only pinned in dependencyManagement to override the one curator pulls in transitively; curator is optional, so an application on 17 may bring 3.10 itself. Patch releases of 3.9.x, which carry the security fixes this pin exists for, still come through.",
+       "matchPackageNames": ["org.apache.zookeeper:zookeeper"],
+       "allowedVersions": "<3.10.0"
   }
  ]
 }
