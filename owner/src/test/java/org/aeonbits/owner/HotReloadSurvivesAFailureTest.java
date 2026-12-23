@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.ScheduledExecutorService;
@@ -96,8 +97,25 @@ public class HotReloadSurvivesAFailureTest {
         new File(SOURCE).delete();
     }
 
+    /**
+     * The warnings about {@link WatchedConfig} only. The logger is shared by every configuration in the JVM,
+     * and an ASYNC one created by another test class keeps running on the factory's scheduler after that
+     * class is done: once its source is deleted it warns that it cannot read it, from its own thread, and
+     * such a line may land while this test is listening.
+     */
     private List<LogRecord> warnings() {
-        return capture.linesFrom(Level.WARNING);
+        List<LogRecord> kept = new ArrayList<>();
+        for (LogRecord line : capture.linesFrom(Level.WARNING))
+            if (line.getMessage().contains(WatchedConfig.class.getName()))
+                kept.add(line);
+        return kept;
+    }
+
+    private static String messages(List<LogRecord> lines) {
+        StringBuilder text = new StringBuilder();
+        for (LogRecord line : lines)
+            text.append(line.getMessage()).append('\n');
+        return text.toString();
     }
 
     private void write(String line) throws IOException {
@@ -191,6 +209,6 @@ public class HotReloadSurvivesAFailureTest {
         check.run();
 
         assertEquals("second", configuration.host());
-        assertTrue(warnings().toString(), warnings().isEmpty());
+        assertTrue(messages(warnings()), warnings().isEmpty());
     }
 }
