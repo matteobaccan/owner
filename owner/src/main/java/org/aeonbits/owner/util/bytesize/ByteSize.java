@@ -214,7 +214,9 @@ public final class ByteSize implements Comparable<ByteSize>, Serializable {
      */
     public ByteSize in(ByteSizeStandard standard) {
         requireNonNull(standard, "the standard to express a ByteSize in cannot be null");
-        ByteSize converted = convertTo(unitFor(getBytes().abs(), standard));
+        // exactBytes(), not getBytes(): the latter rounds up to a whole byte, which would promote a
+        // size just below a unit boundary (999.6 B) into that unit and report it below one (0.9996 KB)
+        ByteSize converted = convertTo(unitFor(exactBytes().abs(), standard));
         return new ByteSize(canonicalScale(converted.value), converted.unit);
     }
 
@@ -242,12 +244,12 @@ public final class ByteSize implements Comparable<ByteSize>, Serializable {
      * {@link ByteSizeUnit#BYTES} is the starting point rather than a candidate, since it is the answer
      * whenever no larger unit fits, and it belongs to both families however it is labelled.
      */
-    private static ByteSizeUnit unitFor(BigInteger bytes, ByteSizeStandard standard) {
+    private static ByteSizeUnit unitFor(BigDecimal bytes, ByteSizeStandard standard) {
         ByteSizeUnit result = ByteSizeUnit.BYTES;
         for (ByteSizeUnit candidate : ByteSizeUnit.values()) {
             if (candidate == ByteSizeUnit.BYTES || !belongsTo(candidate, standard))
                 continue;
-            if (candidate.getFactor().toBigInteger().compareTo(bytes) <= 0)
+            if (candidate.getFactor().compareTo(bytes) <= 0)
                 result = candidate;
         }
         return result;

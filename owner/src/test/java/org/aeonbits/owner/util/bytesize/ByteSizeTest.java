@@ -456,6 +456,19 @@ public class ByteSizeTest {
     }
 
     /**
+     * A fractional size just below a unit boundary stays in the smaller unit: choosing the unit from
+     * {@link ByteSize#getBytes()} would round 999.6 B up to 1000 first and then report 0.9996 KB,
+     * below one in the unit it picked.
+     */
+    @Test
+    public void inDoesNotPromoteAFractionalSizeJustBelowAUnitBoundary(){
+        assertEquals("999.6 B", new ByteSize("999.6", ByteSizeUnit.BYTES).in(SI).toString());
+        assertEquals("999.9996 KB", new ByteSize("999999.6", ByteSizeUnit.BYTES).in(SI).toString());
+        assertEquals("1023.6 B", new ByteSize("1023.6", ByteSizeUnit.BYTES).in(IEC).toString());
+        assertEquals("-999.6 B", new ByteSize("-999.6", ByteSizeUnit.BYTES).in(SI).toString());
+    }
+
+    /**
      * The worked example: the sum of a megabyte and a mebibyte, which has no natural unit of its own.
      */
     @Test
