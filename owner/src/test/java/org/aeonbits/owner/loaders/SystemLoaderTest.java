@@ -140,8 +140,21 @@ public class SystemLoaderTest {
 
     @Test
     public void merge_pathEnvVariable() {
-        MergeConfig config = ConfigFactory.create(MergeConfig.class);
-        assertNotNull(config.path());
+        // Use a controlled environment: on Windows the real variable is named "Path",
+        // and its case-insensitive lookup is lost once copied into Properties.
+        Object save = UtilTest.setSystem(new SystemProviderForTest(
+                new Properties(),
+                new HashMap<String, String>() {{
+                    put("PATH", "/test/bin");
+                }}
+        ));
+
+        try {
+            MergeConfig config = ConfigFactory.create(MergeConfig.class);
+            assertEquals("/test/bin", config.path());
+        } finally {
+            UtilTest.setSystem(save);
+        }
     }
 
 }
